@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go reader (test + ARM build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: device
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: device/go.mod
+          cache-dependency-path: device/go.sum
+      - name: Unit tests
+        run: go test ./reader
+      - name: Vet
+        run: go vet ./reader
+      - name: Cross-compile ARM reader
+        env:
+          GOOS: linux
+          GOARCH: arm
+          GOARM: "7"
+          CGO_ENABLED: "0"
+        run: go build -trimpath -ldflags "-s -w" -o build/reader ./cmd/reader
+      - name: Build host preview tool
+        run: go build -o /tmp/preview ./cmd/preview
+
+  python:
+    name: PC tool (compile + core import)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Byte-compile
+        run: python -m py_compile pc/core.py pc/reader_gui.py scripts/build_release.py
+      - name: Import core
+        run: python -c "import sys; sys.path.insert(0, 'pc'); import core; print(core.APP_NAME, core.READER_VERSION)"
+      - name: Check release script version parsing
+        run: python -c "import sys; sys.path.insert(0, 'scripts'); import build_release; print(build_release.read_versions())"

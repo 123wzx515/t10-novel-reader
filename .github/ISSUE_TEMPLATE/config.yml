@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用问题 / 想法 / 展示（Discussions）
+    url: https://github.com/123wzx515/t10-novel-reader/discussions
+    about: 不确定是不是 Bug？想展示自己的书架？想讨论功能和用法？来这里。
+  - name: 贡献指南
+    url: https://github.com/123wzx515/t10-novel-reader/blob/main/CONTRIBUTING.md
+    about: 开发环境、构建与测试、PR 流程、硬件测试清单。
+  - name: 安全与隐私说明
+    url: https://github.com/123wzx515/t10-novel-reader/blob/main/README.md#安全法律与免责声明
+    about: 使用前请先了解风险、版权和隐私注意事项。

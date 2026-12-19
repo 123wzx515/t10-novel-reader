@@ -1,0 +1,78 @@
+name: 问题反馈 / Bug report
+description: 报告阅读器、传书工具或独立入口的问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先搜索已有 Issue，并仔细阅读 [贡献指南](https://github.com/123wzx515/t10-novel-reader/blob/main/CONTRIBUTING.md)。
+        **请不要**在 Issue 中附受版权保护的小说正文、设备序列号、本机绝对路径或原厂固件/二进制。
+  - type: textarea
+    id: what
+    attributes:
+      label: 问题描述
+      description: 发生了什么？你期望的结果是什么？
+      placeholder: 例如：在书架上点“继续阅读”没有反应；期望回到刚才读的页面。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开传书工具，连接词典笔
+        2. 推送并打开《……》
+        3. 点屏幕中间 → 书架
+        4. 点“继续阅读”
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及部分
+      options:
+        - 阅读器界面（阅读/翻页/字体/夜间）
+        - 书架 / 继续阅读 / 退出
+        - 触摸或滑动
+        - 电脑端传书工具
+        - 独立入口（开机自动进入阅读器）
+        - 构建 / 安装 / 其他
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 词典笔型号与固件
+      description: 例如“阿尔法蛋 T10，界面显示 V1.0.1163_T”。不保证其他型号/固件，但欢迎反馈。
+      placeholder: "阿尔法蛋 T10，V1.0.1163_T"
+    validations:
+      required: true
+  - type: input
+    id: reader-version
+    attributes:
+      label: 阅读器版本
+      description: 传书工具状态栏或 `/mnt/app/novel/reader --version` 可以看到。
+      placeholder: "1.2.2"
+  - type: input
+    id: pc-env
+    attributes:
+      label: 电脑环境
+      placeholder: "Windows 11 / Python 3.12"
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 截图（可选）
+      description: 可附 `reader.log`、`boot.log` 的相关片段或屏幕截图。请先删除序列号、个人书名/正文、路径等隐私信息；截图请用公版示例书。
+      render: text
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我已经搜索过现有 Issue，确认不是重复问题
+          required: true
+        - label: 我没有在 Issue 中附带受版权保护的小说正文、设备序列号或原厂固件/二进制
+          required: true
+        - label: 我理解这是非官方项目，使用风险由使用者自行承担
+          required: true

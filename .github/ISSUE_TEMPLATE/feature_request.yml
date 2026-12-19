@@ -1,0 +1,49 @@
+name: 功能建议 / Feature request
+description: 提出一个改进或新功能
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提出想法！请先搜索已有 Issue。注意本项目只支持本地 TXT、不提供书源；不包含原厂固件或绕过授权的功能。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题 / 使用场景
+      description: 现在哪里不方便？为什么需要这个功能？
+      placeholder: 例如：长篇小说的字号调整一次要等好几秒，希望能更快。
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: 期望的方案
+      description: 你希望它怎么工作？如果有界面草图/参考也可以贴（请用公版文本截图）。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考虑过的替代方案
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及部分
+      options:
+        - 阅读器界面 / 排版 / 字体
+        - 书架 / 阅读进度
+        - 电脑端传书工具
+        - 独立入口 / 开机流程
+        - 性能 / 构建 / 文档
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: 参与意愿
+      options:
+        - label: 我愿意尝试提交 PR 实现这个功能（维护者会在 Issue 里给出范围和测试建议）
+          required: false
+        - label: 我可以在阿尔法蛋 T10 上帮忙做真机测试
+          required: false

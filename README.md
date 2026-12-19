@@ -2,6 +2,9 @@
 
 当前版本：**1.3.0** · 阅读器：**1.2.2**
 
+[![CI](https://github.com/123wzx515/t10-novel-reader/actions/workflows/ci.yml/badge.svg)](https://github.com/123wzx515/t10-novel-reader/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 为 **阿尔法蛋 AI 词典笔 T10** 做的本地 TXT 小说阅读器：一个用 Go 写的嵌入式阅读器（960×240 横屏）、一个 Windows 传书工具，以及一个可选的“开机自动进入阅读器”独立入口。
 
 > **非官方项目**，与科大讯飞 / 阿尔法蛋没有任何关联或背书。  
@@ -178,6 +181,17 @@ scripts/build_release.py  发布包构建脚本
 - 系统 OTA 升级、恢复出厂设置可能覆盖/删除 `/mnt/app/novel` 与独立入口；升级前建议备份书架 TXT 与 `.pos` 进度。
 - 请只导入你拥有合法权利或已获授权的 TXT 文件；不要用本项目传播盗版内容。仓库内所有示例文本和截图中的正文均为公版古代文学作品。
 - “阿尔法蛋”“Alpha Egg”“科大讯飞”等名称与商标归其权利人所有；本项目是非官方项目，与其无关联、未获其赞助或背书。
+
+## 参与贡献
+
+这个项目还很新，非常欢迎各种形式的参与，不需要会 Go 也能帮上忙：
+
+- **真机测试**：在 T10 的不同固件上测试阅读、触摸、书架、夜间模式和独立入口，用 [硬件/固件测试报告](https://github.com/123wzx515/t10-novel-reader/issues/new?template=hardware_report.yml) 模板反馈结果。
+- **报告问题 / 提建议**：请使用 [Issue 模板](https://github.com/123wzx515/t10-novel-reader/issues/new/choose)，附上型号/固件、阅读器版本和复现步骤；**不要**贴个人书籍正文、设备序列号、本机路径或原厂固件/二进制。
+- **写代码 / 文档**：先看 [CONTRIBUTING.md](CONTRIBUTING.md)；可以从 [`good first issue`](https://github.com/123wzx515/t10-novel-reader/labels/good%20first%20issue) 或 [`help wanted`](https://github.com/123wzx515/t10-novel-reader/labels/help%20wanted) 开始。文档、英文翻译、预览图、排版建议同样有价值。
+- **交流 / 展示**：使用问题、想法或想展示自己的书架，欢迎来 [Discussions](https://github.com/123wzx515/t10-novel-reader/discussions)。
+- **行为准则**：参与即表示同意遵守 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+- 提交 PR 即表示同意你的贡献以 [MIT License](LICENSE) 授权，无需签署 CLA。
 
 ## 许可证
 

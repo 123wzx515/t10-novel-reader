@@ -1,0 +1,71 @@
+name: 硬件 / 固件测试报告
+description: 分享在 T10（或其他型号/固件）上的测试结果
+title: "[硬件测试] "
+labels: ["help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        非常感谢帮忙做真机测试！这个项目只在少量 T10 上验证过，你的测试结果对其他使用者很有价值。
+        **请不要**在 Issue 中附设备序列号、原厂固件/程序、个人书籍正文或未授权内容；日志请先删去隐私信息。
+  - type: input
+    id: device
+    attributes:
+      label: 型号与固件
+      description: 词典笔型号、界面/版本信息（如 `V1.0.1163_T`）；如果测试了其他型号也请写明。
+      placeholder: "阿尔法蛋 T10，V1.0.1163_T"
+    validations:
+      required: true
+  - type: input
+    id: reader-version
+    attributes:
+      label: 阅读器版本
+      placeholder: "1.2.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: 总体结果
+      options:
+        - 全部正常
+        - 基本正常，有小问题
+        - 有严重问题 / 无法使用
+    validations:
+      required: true
+  - type: checkboxes
+    id: tested
+    attributes:
+      label: 已测试的项目
+      options:
+        - label: 电脑端连接、推送 TXT、打开阅读
+        - label: 左右翻页 / 左右滑动
+        - label: 菜单 10 个按钮（继续、字号 ±、行距 ±、粗细 ±、夜间、书架、退出）
+        - label: 书架：打开书、继续阅读、退出确认、前后翻页
+        - label: 夜间模式、字号/行距/粗细保存后重新打开仍生效
+        - label: 退出阅读器后恢复原系统和触摸正常
+        - label: 独立入口：勾选后重启自动进入阅读器
+        - label: 独立入口：退出回原系统 / 取消勾选后恢复原系统
+        - label: 阅读器运行时电脑仍能通过 USB/ADB 连接
+  - type: textarea
+    id: details
+    attributes:
+      label: 结果与异常
+      description: 哪些项目正常、哪些异常？异常请写清现象和复现步骤。
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志片段（可选）
+      description: 可附 `reader.log` / `boot.log` 的相关片段；请先删除序列号、路径、个人书名/正文等隐私信息。
+      render: text
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: 安全确认
+      options:
+        - label: 我没有在 Issue 中附带原厂固件、原厂二进制、设备序列号或个人版权内容
+          required: true
+        - label: 我理解独立入口/修改 `/mnt/app` 的操作有风险，测试结果仅供参考
+          required: true
