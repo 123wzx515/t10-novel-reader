@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Runtime / user data
+pc/data/
+pc/runtime/reader
+device/build/
+device/preview_data/books/*.pos
+dist/
+release/
+*.log
+*.bin
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

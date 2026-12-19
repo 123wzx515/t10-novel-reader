@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "books": [
+    {
+      "id": "b_568e35853d",
+      "title": "前赤壁赋",
+      "author": "苏轼",
+      "chars": 1260,
+      "bytes": 3487,
+      "source": "samples/《前赤壁赋》作者：苏轼.txt",
+      "added": 1797426612.8414588,
+      "encoding": "UTF-8"
+    }
+  ]
+}
