@@ -1,0 +1,38 @@
+name: Issue auto-reply
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  reply:
+    name: Set expectations for new issue
+    runs-on: ubuntu-latest
+    steps:
+      - name: Auto-reply with maintenance expectations
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = [
+              '感谢你的 Issue！',
+              '',
+              '这是一个**个人业余、低维护**的项目：Issue 会看，但回复可能需要**几天**，不保证即时，也没有固定更新频率。',
+              '',
+              '在等待期间：',
+              '- 欢迎其他有 T10 的朋友帮忙测试或回复；',
+              '- 如果是使用问题，可以先看 README 和 Discussions；',
+              '- 想动手的话，欢迎直接提 PR，或认领 `good first issue` / `help wanted`。',
+              '',
+              '**隐私提醒**：请不要在 Issue 里贴个人书籍正文、设备序列号、本机路径、原厂固件/二进制或未授权内容。',
+              '',
+              '维护节奏与回复模板见 [MAINTAINING.md](https://github.com/123wzx515/t10-novel-reader/blob/main/MAINTAINING.md)。'
+            ].join('\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body
+            });

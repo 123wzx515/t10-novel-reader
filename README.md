@@ -11,6 +11,8 @@
 > 本项目**不刷机、不改系统分区、不包含原厂固件或原厂程序**；通过 ADB 在 `/mnt/app` 下运行，退出时恢复原系统。使用风险自负。  
 > 只用于阅读你有权使用的本地 TXT 文件；仓库不提供书源，不包含受版权保护的现代小说。
 
+> **维护状态：低维护（个人业余项目）。** Issue 和 PR 会看，但回复可能需要几天、不保证固定更新频率，也不提供即时技术支持。欢迎认领 Issue、直接提 PR，或 fork/接手维护；硬件测试尤其需要 T10 用户帮忙。维护方式见 [MAINTAINING.md](MAINTAINING.md)。
+
 ![书架（日间）](docs/screenshots/shelf-day.png)
 
 | 日间阅读 | 夜间阅读 |
@@ -35,7 +37,7 @@
 
 - **阿尔法蛋 AI 词典笔 T10**（全志 V833 / sun8iw19，ARMv7，Tina-OpenWrt Linux 4.9，非 Android）。
 - 屏幕 240×960，阅读时横过来使用（逻辑 960×240 横屏）；framebuffer 为 480×960、32bpp。
-- 需要设备已开启 **ADB 调试（root shell）**。本项目只在 T10 上验证过（测试固件界面显示 `V1.0.1163_T`），不保证其他型号/固件。
+- 需要设备已开启 **ADB 调试（root shell）**。本项目只在 T10 上验证过（测试固件界面显示 `V1.0.1163_T`），不保证其他型号/固件。已知测试结果和兼容性表格见 [docs/compatibility.md](docs/compatibility.md)，欢迎用“硬件/固件测试报告”模板补充。
 - 电脑端需要 **Windows + Python 3.10 或更高版本**（标准安装自带的 tkinter 即可）。发布包已附带 Windows 版 ADB。
 
 ## 下载与快速开始
@@ -161,7 +163,11 @@ pc/                      Windows 传书工具（Python + Tkinter）
   data.example/          示例书库（公版《前赤壁赋》）
 samples/                 公版示例 TXT
 docs/screenshots/        公版示例书预览截图
-scripts/build_release.py  发布包构建脚本
+docs/compatibility.md    已知固件/型号测试记录
+scripts/build_release.py 发布包构建脚本
+MAINTAINING.md           低维护节奏、回复模板、合并与发布清单
+CONTRIBUTING.md          贡献指南
+.github/                 CI、Issue 模板、PR 模板、自动回复工作流
 ```
 
 ## 已知限制
@@ -184,7 +190,7 @@ scripts/build_release.py  发布包构建脚本
 
 ## 参与贡献
 
-这个项目还很新，非常欢迎各种形式的参与，不需要会 Go 也能帮上忙：
+> 维护时间有限：Issue/PR 会看，但回复可能较慢，不保证固定更新频率。欢迎认领任务或直接提 PR；详见 [MAINTAINING.md](MAINTAINING.md)。不需要会 Go 也能帮上忙：
 
 - **真机测试**：在 T10 的不同固件上测试阅读、触摸、书架、夜间模式和独立入口，用 [硬件/固件测试报告](https://github.com/123wzx515/t10-novel-reader/issues/new?template=hardware_report.yml) 模板反馈结果。
 - **报告问题 / 提建议**：请使用 [Issue 模板](https://github.com/123wzx515/t10-novel-reader/issues/new/choose)，附上型号/固件、阅读器版本和复现步骤；**不要**贴个人书籍正文、设备序列号、本机路径或原厂固件/二进制。

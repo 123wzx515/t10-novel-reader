@@ -4,6 +4,8 @@
 
 参与前请先阅读 [README](README.md)、[行为准则](CODE_OF_CONDUCT.md) 和 [第三方声明](THIRD_PARTY_NOTICES.md)。
 
+> **维护节奏：低维护。** Issue/PR 会看，但回复可能需要几天，不保证固定更新频率；维护者的时间清单和回复模板见 [MAINTAINING.md](MAINTAINING.md)。欢迎认领任务或直接提 PR，不需要等维护者先回复。
+
 ## 可以怎么参与
 
 不需要会写 Go 也能帮上忙：
