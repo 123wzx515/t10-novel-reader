@@ -1,6 +1,6 @@
 # T10 小说阅读器（阿尔法蛋 T10 词典笔）
 
-当前版本：**1.3.0** · 阅读器：**1.2.2**
+当前版本：**1.3.1** · 阅读器：**1.2.2**
 
 [![CI](https://github.com/123wzx515/t10-novel-reader/actions/workflows/ci.yml/badge.svg)](https://github.com/123wzx515/t10-novel-reader/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
