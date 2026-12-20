@@ -37,7 +37,7 @@ jobs:
         run: go build -o /tmp/preview ./cmd/preview
 
   python:
-    name: PC tool (compile + core import)
+    name: PC tool (compile + unit tests)
     runs-on: windows-latest
     env:
       PYTHONIOENCODING: utf-8
@@ -50,5 +50,7 @@ jobs:
         run: python -m py_compile pc/core.py pc/reader_gui.py scripts/build_release.py
       - name: Import core
         run: python -c "import sys; sys.path.insert(0, 'pc'); import core; print(core.APP_NAME, core.READER_VERSION)"
+      - name: Unit tests
+        run: python -m unittest discover -s pc -p test_core.py -v
       - name: Check release script version parsing
         run: python -c "import sys; sys.path.insert(0, 'scripts'); import build_release; print(build_release.read_versions())"
