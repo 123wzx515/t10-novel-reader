@@ -23,6 +23,12 @@ class TextEncodingTests(unittest.TestCase):
         self.assertEqual(encoding, "GB18030/GBK")
         self.assertIn("编码识别把握不大", warning)
 
+    def test_decodes_utf16_without_bom_in_both_byte_orders(self):
+        text = "This is a sample chapter. " * 4
+        for codec in ("utf-16-be", "utf-16-le"):
+            with self.subTest(codec=codec):
+                self.assertEqual(decode_txt(text.encode(codec)), (text, "UTF-16", ""))
+
     def test_decodes_other_supported_encodings(self):
         cases = (
             ("utf-8", "UTF-8", "第一章 测试文本"),
