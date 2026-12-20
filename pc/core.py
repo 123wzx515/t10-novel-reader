@@ -208,9 +208,13 @@ def decode_txt(data: bytes) -> tuple[str, str, str]:
             return data.decode("utf-16"), "UTF-16", warning
         except UnicodeDecodeError:
             pass
-    # UTF-16 without BOM has many NUL bytes.
-    if data[:400].count(b"\x00") > 40:
-        for enc in ("utf-16-le", "utf-16-be"):
+    # In ASCII-heavy UTF-16 without a BOM, NULs usually mark the high byte.
+    prefix = data[:400]
+    if prefix.count(b"\x00") > 40:
+        encodings = ("utf-16-le", "utf-16-be")
+        if prefix[::2].count(b"\x00") > prefix[1::2].count(b"\x00"):
+            encodings = ("utf-16-be", "utf-16-le")
+        for enc in encodings:
             try:
                 txt = data.decode(enc)
                 return txt, "UTF-16", warning
