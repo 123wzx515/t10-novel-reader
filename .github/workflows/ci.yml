@@ -51,6 +51,6 @@ jobs:
       - name: Import core
         run: python -c "import sys; sys.path.insert(0, 'pc'); import core; print(core.APP_NAME, core.READER_VERSION)"
       - name: Unit tests
-        run: python -m unittest discover -s pc -p test_core.py -v
+        run: python -m unittest discover -s pc -v
       - name: Check release script version parsing
         run: python -c "import sys; sys.path.insert(0, 'scripts'); import build_release; print(build_release.read_versions())"
