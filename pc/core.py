@@ -186,9 +186,14 @@ def is_heading_line(s: str) -> bool:
 
 def _cjk_score(text: str) -> float:
     chars = [c for c in text if "\u4e00" <= c <= "\u9fff"]
-    if not chars:
+    # Decoding Big5 as GB18030 can introduce private-use glyphs alongside
+    # common Hanzi. Count those glyphs against the candidate.
+    private_use = sum(1 for c in text if unicodedata.category(c) == "Co")
+    total = len(chars) + private_use
+    if not total:
         return 0.0
-    return sum(1 for c in chars if c in _COMMON_HANZI) / len(chars)
+    common = sum(1 for c in chars if c in _COMMON_HANZI)
+    return (common - private_use) / total
 
 
 def decode_txt(data: bytes) -> tuple[str, str, str]:
@@ -228,7 +233,8 @@ def decode_txt(data: bytes) -> tuple[str, str, str]:
     if candidates:
         candidates.sort(key=lambda x: x[0], reverse=True)
         score, label, txt = candidates[0]
-        if score < 0.22:
+        tied = len(candidates) > 1 and candidates[1][0] == score and candidates[1][2] != txt
+        if score < 0.22 or tied:
             warning = f"编码识别把握不大（按 {label} 解码），如出现乱码请换一个 TXT 版本。"
         return txt, label, warning
     # Last resort: keep something readable instead of failing.
