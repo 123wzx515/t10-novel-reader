@@ -202,7 +202,14 @@ def decode_txt(data: bytes) -> tuple[str, str, str]:
         raise ValueError("文件是空的")
     warning = ""
     if data.startswith(b"\xef\xbb\xbf"):
-        return data.decode("utf-8-sig"), "UTF-8 (BOM)", warning
+        try:
+            return data.decode("utf-8-sig"), "UTF-8 (BOM)", warning
+        except UnicodeDecodeError:
+            return (
+                data.decode("utf-8-sig", errors="replace"),
+                "UTF-8 (BOM)",
+                "文件包含无效字节，已按 UTF-8 容错解码，损坏字符已替换。",
+            )
     if data.startswith(b"\xff\xfe") or data.startswith(b"\xfe\xff"):
         try:
             return data.decode("utf-16"), "UTF-16", warning

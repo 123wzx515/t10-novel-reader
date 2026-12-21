@@ -4,6 +4,16 @@ from core import decode_txt, import_txt
 
 
 class TextEncodingTests(unittest.TestCase):
+    def test_import_recovers_utf8_bom_with_truncated_final_character(self):
+        original = "這是一個測試段落。"
+        data = original.encode("utf-8-sig") + b"\xe4\xb8"
+
+        book = import_txt(data, "sample.txt")
+
+        self.assertEqual(book["text"], original + "\ufffd")
+        self.assertEqual(book["encoding"], "UTF-8 (BOM)")
+        self.assertIn("无效字节", book["warning"])
+
     def test_big5_import_penalizes_private_use_characters_in_wrong_decoding(self):
         original = "第一章 測試文字"
         data = original.encode("big5")
