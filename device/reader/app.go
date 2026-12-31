@@ -147,7 +147,9 @@ func (a *App) OpenBook(id string) bool {
 		return false
 	}
 	e := a.Library[idx]
-	raw, err := os.ReadFile(bookPath(a.Dir, e.ID))
+	path := bookPath(a.Dir, e.ID)
+	info, _ := os.Stat(path) // Without metadata the next relayout reloads the file.
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		a.Notice = "读取《" + e.Title + "》失败"
 		a.MarkDirty()
@@ -165,6 +167,7 @@ func (a *App) OpenBook(id string) bool {
 		a.MarkDirty()
 		return false
 	}
+	book.source = info
 	a.Book = book
 	a.Library[idx].Chars = book.Chars
 	a.Library[idx].Bytes = len(raw)
@@ -338,19 +341,13 @@ func (a *App) relayout() {
 		// Safety net for states assembled without a page turn/open.
 		keepRune = a.Book.Pages[a.Page].Start
 	}
-	raw, err := os.ReadFile(bookPath(a.Dir, a.Book.ID))
-	if err != nil {
-		a.Notice = "重新排版失败"
-		a.MarkDirty()
-		return
-	}
 	face, err := a.Fonts.Face(a.Settings.FontSize)
 	if err != nil {
 		a.Notice = "字体加载失败"
 		a.MarkDirty()
 		return
 	}
-	book, err := BuildBook(a.Book.ID, a.Book.Title, a.Book.Author, raw, face, a.Settings)
+	book, err := a.Book.relayoutFromFile(bookPath(a.Dir, a.Book.ID), face, a.Settings)
 	if err != nil {
 		a.Notice = "重新排版失败"
 		a.MarkDirty()
