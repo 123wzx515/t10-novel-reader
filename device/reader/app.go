@@ -147,7 +147,9 @@ func (a *App) OpenBook(id string) bool {
 		return false
 	}
 	e := a.Library[idx]
-	raw, err := os.ReadFile(bookPath(a.Dir, e.ID))
+	path := bookPath(a.Dir, e.ID)
+	info, _ := os.Stat(path) // Without metadata the next relayout reloads the file.
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		a.Notice = "读取《" + e.Title + "》失败"
 		a.MarkDirty()
@@ -165,6 +167,7 @@ func (a *App) OpenBook(id string) bool {
 		a.MarkDirty()
 		return false
 	}
+	book.source = info
 	a.Book = book
 	a.Library[idx].Chars = book.Chars
 	a.Library[idx].Bytes = len(raw)
@@ -287,6 +290,7 @@ func (a *App) ReturnToReading() {
 	if a.Book == nil {
 		return
 	}
+	a.Notice = ""
 	a.anchor = ReadProgress(a.Dir, a.Book.ID)
 	a.clampAnchor()
 	a.Page = a.Book.PageForRune(a.anchor)
@@ -329,8 +333,13 @@ func (a *App) SetShelfPage(p int) {
 	}
 }
 
-func (a *App) relayout() {
+func (a *App) relayout(next Settings) {
+	if next == a.Settings {
+		return
+	}
 	if a.Book == nil {
+		a.Settings = next
+		_ = SaveSettings(a.Dir, next)
 		return
 	}
 	keepRune := a.anchor
@@ -338,24 +347,23 @@ func (a *App) relayout() {
 		// Safety net for states assembled without a page turn/open.
 		keepRune = a.Book.Pages[a.Page].Start
 	}
-	raw, err := os.ReadFile(bookPath(a.Dir, a.Book.ID))
-	if err != nil {
-		a.Notice = "重新排版失败"
-		a.MarkDirty()
-		return
-	}
-	face, err := a.Fonts.Face(a.Settings.FontSize)
+	face, err := a.Fonts.Face(next.FontSize)
 	if err != nil {
 		a.Notice = "字体加载失败"
 		a.MarkDirty()
 		return
 	}
-	book, err := BuildBook(a.Book.ID, a.Book.Title, a.Book.Author, raw, face, a.Settings)
+	book, err := a.Book.relayoutFromFile(bookPath(a.Dir, a.Book.ID), face, next)
 	if err != nil {
 		a.Notice = "重新排版失败"
 		a.MarkDirty()
 		return
 	}
+	// Rendering uses Settings.FontSize together with the current book's
+	// line breaks. Save the new settings only once layout succeeds.
+	a.Settings = next
+	_ = SaveSettings(a.Dir, next)
+	a.Notice = ""
 	a.Book = book
 	a.anchor = keepRune
 	a.clampAnchor()
@@ -366,23 +374,15 @@ func (a *App) relayout() {
 }
 
 func (a *App) ChangeFont(delta int) {
-	ns := clampSettings(Settings{FontSize: a.Settings.FontSize + delta, LineGap: a.Settings.LineGap, Weight: a.Settings.Weight, Night: a.Settings.Night})
-	if ns.FontSize == a.Settings.FontSize {
-		return
-	}
-	a.Settings = ns
-	_ = SaveSettings(a.Dir, a.Settings)
-	a.relayout()
+	next := a.Settings
+	next.FontSize += delta
+	a.relayout(clampSettings(next))
 }
 
 func (a *App) ChangeGap(delta int) {
-	ns := clampSettings(Settings{FontSize: a.Settings.FontSize, LineGap: a.Settings.LineGap + delta, Weight: a.Settings.Weight, Night: a.Settings.Night})
-	if ns.LineGap == a.Settings.LineGap {
-		return
-	}
-	a.Settings = ns
-	_ = SaveSettings(a.Dir, a.Settings)
-	a.relayout()
+	next := a.Settings
+	next.LineGap += delta
+	a.relayout(clampSettings(next))
 }
 
 // ToggleNight switches between the daytime paper theme and the dark theme.

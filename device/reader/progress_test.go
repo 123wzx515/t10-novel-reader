@@ -116,3 +116,23 @@ func TestShelfRoundTripKeepsReadingPosition(t *testing.T) {
 			app.Page, wantPage, app.anchor, wantAnchor)
 	}
 }
+
+func TestManualBookShelfUsesReadingOffsets(t *testing.T) {
+	// On disk the BOM, padding, blank lines and CRLF take space, but they
+	// don't count towards the offsets saved by the reader.
+	raw := []byte("\ufeff" + strings.Repeat("    过桥后向左转。  \r\n\r\n", 120))
+	app := openRelayoutBook(t, raw)
+	app.SetPage(10)
+	pos := app.anchor
+	want := app.EntryPercent(app.Library[0])
+	app.ChangeGap(1)
+	app.ShowShelf()
+	entry := app.Library[0]
+	if entry.Chars != app.Book.Chars || app.EntryPercent(entry) != want {
+		t.Fatalf("shelf reports %d%% (%d chars), want %d%% (%d chars)", app.EntryPercent(entry), entry.Chars, want, app.Book.Chars)
+	}
+	app.ReturnToReading()
+	if app.anchor != pos || app.Page != app.Book.PageForRune(pos) {
+		t.Fatal("shelf round trip changed the restored position")
+	}
+}

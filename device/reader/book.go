@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/image/math/fixed"
 )
@@ -105,17 +106,16 @@ type Book struct {
 	LineHeight int
 	Ascent     int
 	Lines      int
+
+	// The current layout shares its rune and line storage with the source
+	// paragraphs. Changing the line gap only needs new page boundaries.
+	source     os.FileInfo
+	paragraphs []Paragraph
+	lines      []Line
+	fontSize   int
 }
 
 var chapterRe = regexp.MustCompile(`^(第[0-9０-９零〇一二三四五六七八九十百千万两]+[章回节卷集部篇]|序章|楔子|引子|尾声|后记|番外)`)
-
-func isHeading(s string) bool {
-	s = strings.TrimSpace(s)
-	if s == "" || len([]rune(s)) > 32 {
-		return false
-	}
-	return chapterRe.MatchString(s)
-}
 
 func validID(id string) bool {
 	if id == "" || len(id) > 64 {
@@ -247,8 +247,11 @@ func LoadLibrary(dir string) []LibraryEntry {
 		}
 		title := id
 		if raw, err := os.ReadFile(bookPath(dir, id)); err == nil {
-			title = guessTitle(string(raw), id)
-			chars := len([]rune(string(raw)))
+			chars := scanParagraphs(string(raw), func(start int, text string) {
+				if start == 0 && utf8.RuneCountInString(text) <= 40 {
+					title = text
+				}
+			})
 			extra = append(extra, LibraryEntry{ID: id, Title: title, Author: "", Chars: chars, Bytes: int(info.Size())})
 		}
 		seen[id] = true
@@ -256,22 +259,6 @@ func LoadLibrary(dir string) []LibraryEntry {
 	sort.Slice(extra, func(i, j int) bool { return extra[i].Title < extra[j].Title })
 	out = append(out, extra...)
 	return out
-}
-
-func guessTitle(raw, fallback string) string {
-	lines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
-	for _, ln := range lines {
-		t := strings.TrimSpace(ln)
-		if t == "" {
-			continue
-		}
-		r := []rune(t)
-		if len(r) <= 40 {
-			return t
-		}
-		break
-	}
-	return fallback
 }
 
 // ReadProgress returns the saved rune offset for a book.
@@ -306,187 +293,155 @@ func isClosingPunct(r rune) bool {
 	return strings.ContainsRune("，。！？；：、”’）》」』】〕〉…—", r)
 }
 
-type token struct {
-	start int
-	runes []rune
-	width fixed.Int26_6
-}
-
-func tokenize(runes []rune, face *FaceInfo) []token {
-	var toks []token
+// wrapParagraph measures one token at a time. A token is a single rune
+// except for ASCII words, which must stay together even if wider than a line.
+func wrapParagraph(lines []Line, p Paragraph, face *FaceInfo, firstIndent int, maxWidth fixed.Int26_6) []Line {
+	runes := p.Runes
+	indent := firstIndent
+	if p.Heading {
+		indent = 0
+	}
 	for i := 0; i < len(runes); {
-		j := i + 1
-		if isASCIIWordRune(runes[i]) {
-			for j < len(runes) && isASCIIWordRune(runes[j]) {
-				j++
-			}
-		}
-		var w fixed.Int26_6
-		for k := i; k < j; k++ {
-			w += face.Advance(runes[k])
-		}
-		toks = append(toks, token{start: i, runes: runes[i:j], width: w})
-		i = j
-	}
-	return toks
-}
-
-// wrapParagraph breaks one paragraph into visual lines.
-func wrapParagraph(p Paragraph, face *FaceInfo, firstIndent int, maxWidth fixed.Int26_6, heading bool) []Line {
-	toks := tokenize(p.Runes, face)
-	if len(toks) == 0 {
-		return nil
-	}
-	var lines []Line
-	ti := 0
-	first := true
-	for ti < len(toks) {
 		// Do not start a line with ASCII spaces.
-		for ti < len(toks) && len(toks[ti].runes) == 1 && toks[ti].runes[0] == ' ' {
-			ti++
+		for i < len(runes) && runes[i] == ' ' {
+			i++
 		}
-		if ti >= len(toks) {
+		if i == len(runes) {
 			break
 		}
-		startTi := ti
-		indent := 0
-		if first && !heading {
-			indent = firstIndent
-		}
-		limit := maxWidth - fixed.I(indent)
-		if limit < fixed.I(face.Size*4) {
-			limit = fixed.I(face.Size * 4)
-		}
-		width := fixed.Int26_6(0)
-		var lineToks []token
-		for ti < len(toks) {
-			tok := toks[ti]
-			if len(lineToks) > 0 && width+tok.width > limit {
-				// Let one closing punctuation mark hang past the margin.
-				if isClosingPunct(tok.runes[0]) && width+tok.width <= limit+fixed.I(face.Size*5/4) {
-					lineToks = append(lineToks, tok)
-					width += tok.width
-					ti++
-					continue
+
+		start := i
+		limit := max(maxWidth-fixed.I(indent), fixed.I(face.Size*4))
+		var width fixed.Int26_6
+		for i < len(runes) {
+			r := runes[i]
+			j := i + 1
+			tokenWidth := face.Advance(r)
+			if isASCIIWordRune(r) {
+				for j < len(runes) && isASCIIWordRune(runes[j]) {
+					tokenWidth += face.Advance(runes[j])
+					j++
 				}
-				break
 			}
-			lineToks = append(lineToks, tok)
-			width += tok.width
-			ti++
-		}
-		// If the line ends with an opening quote/bracket and more text follows,
-		// carry it to the next line.
-		for len(lineToks) > 1 && ti < len(toks) {
-			last := lineToks[len(lineToks)-1]
-			if len(last.runes) == 1 && isOpeningPunct(last.runes[0]) {
-				lineToks = lineToks[:len(lineToks)-1]
-				width -= last.width
-				ti--
-			} else {
-				break
+			// Always take the first token. Allow closing punctuation to
+			// hang slightly past the right margin.
+			if i > start && width+tokenWidth > limit {
+				if !isClosingPunct(r) || width+tokenWidth > limit+fixed.I(face.Size*5/4) {
+					break
+				}
 			}
+			width += tokenWidth
+			i = j
 		}
-		// Trim trailing ASCII spaces.
-		for len(lineToks) > 0 {
-			last := lineToks[len(lineToks)-1]
-			if len(last.runes) == 1 && last.runes[0] == ' ' {
-				lineToks = lineToks[:len(lineToks)-1]
-				width -= last.width
-			} else {
-				break
-			}
+
+		// Carry opening punctuation to the next line, leaving at least
+		// one token on this line. Each such mark is a single-rune token.
+		for i > start+1 && i < len(runes) && isOpeningPunct(runes[i-1]) {
+			i--
 		}
-		if len(lineToks) == 0 {
-			// Extremely wide token; make progress so we cannot loop forever.
-			tok := toks[ti]
-			lineToks = []token{tok}
-			width = tok.width
-			startTi = ti
-			ti++
-		}
-		var lr []rune
-		for _, t := range lineToks {
-			lr = append(lr, t.runes...)
+		end := i
+		for end > start && runes[end-1] == ' ' {
+			end--
 		}
 		lines = append(lines, Line{
-			Runes:   lr,
-			Start:   p.Start + toks[startTi].start,
+			Runes:   runes[start:end:end],
+			Start:   p.Start + start,
 			Indent:  indent,
-			Center:  heading,
-			Heading: heading,
+			Center:  p.Heading,
+			Heading: p.Heading,
 		})
-		first = false
+		indent = 0
 	}
 	return lines
 }
 
-// BuildBook parses raw UTF-8 text and paginates it for the given face/settings.
-func BuildBook(id, title, author string, raw []byte, face *FaceInfo, settings Settings) (*Book, error) {
-	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
+// scanParagraphs uses the same rune offsets for manual TXT entries on the
+// shelf and for page starts. Only one separator between paragraphs counts.
+func scanParagraphs(text string, visit func(start int, text string)) int {
+	text = strings.ReplaceAll(text, "\r\n", "\n")
 	text = strings.ReplaceAll(text, "\r", "\n")
 	text = strings.TrimPrefix(text, "\ufeff")
-
-	var paras []Paragraph
-	total := 0
-	for _, line := range strings.Split(text, "\n") {
-		t := strings.TrimSpace(line)
-		if t == "" {
+	chars := 0
+	for text != "" {
+		var line string
+		line, text, _ = strings.Cut(text, "\n")
+		line = strings.TrimSpace(line)
+		if line == "" {
 			continue
 		}
-		r := []rune(t)
-		paras = append(paras, Paragraph{Start: total, Runes: r, Heading: isHeading(t)})
-		total += len(r) + 1
+		if chars > 0 {
+			chars++
+		}
+		visit(chars, line)
+		chars += utf8.RuneCountInString(line)
 	}
-	if len(paras) == 0 {
+	return chars
+}
+
+// BuildBook parses raw UTF-8 text and paginates it for the given face/settings.
+func BuildBook(id, title, author string, raw []byte, face *FaceInfo, settings Settings) (*Book, error) {
+	b := Book{ID: id, Title: title, Author: author}
+	b.Chars = scanParagraphs(string(raw), func(start int, text string) {
+		r := []rune(text)
+		heading := len(r) <= 32 && chapterRe.MatchString(text)
+		b.paragraphs = append(b.paragraphs, Paragraph{Start: start, Runes: r, Heading: heading})
+	})
+	if len(b.paragraphs) == 0 {
 		return nil, fmt.Errorf("书里没有可读内容")
 	}
-	chars := total - 1
-	if chars < 1 {
-		chars = 1
+	return b.relayout(face, settings), nil
+}
+
+// relayoutFromFile reuses only the open book. A transfer may have replaced
+// the TXT or updated it in place since the last successful read.
+func (b *Book) relayoutFromFile(path string, face *FaceInfo, settings Settings) (*Book, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if old := b.source; old != nil && os.SameFile(old, info) &&
+		old.Size() == info.Size() && old.ModTime().Equal(info.ModTime()) {
+		return b.relayout(face, settings), nil
+	}
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	book, err := BuildBook(b.ID, b.Title, b.Author, raw, face, settings)
+	if err != nil {
+		return nil, err
+	}
+	book.source = info
+	return book, nil
+}
+
+// relayout returns a fresh book sharing the parsed text. Reuse line breaks
+// when only spacing changes, without modifying any previously returned pages.
+func (b Book) relayout(face *FaceInfo, settings Settings) *Book {
+	if b.lines == nil || b.fontSize != settings.FontSize {
+		b.fontSize = settings.FontSize
+		const textWidth = ScreenW - TextLeft - TextRight
+		// Estimate one line per paragraph plus full-width lines of CJK text.
+		charsPerLine := textWidth / clampSettings(settings).FontSize
+		b.lines = make([]Line, 0, len(b.paragraphs)+b.Chars/charsPerLine)
+		for _, p := range b.paragraphs {
+			b.lines = wrapParagraph(b.lines, p, face, b.fontSize*2, fixed.I(textWidth))
+		}
 	}
 
 	// 行距是字体自然行高之外的额外间距。Noto Sans SC 的自然行高本身已经
 	// 包含合理的内边距，这样调节行距时能立刻看到变化。
-	lineHeight := face.Height + settings.LineGap
-	if lineHeight < 1 {
-		lineHeight = 1
+	b.LineHeight = max(1, face.Height+settings.LineGap)
+	b.Ascent = face.Ascent
+	b.Lines = len(b.lines)
+	linesPerPage := max(1, (ScreenH-TextTop-TextBottom)/b.LineHeight)
+	b.Pages = make([]Page, 0, (b.Lines+linesPerPage-1)/linesPerPage)
+	for i := 0; i < b.Lines; i += linesPerPage {
+		end := min(i+linesPerPage, b.Lines)
+		b.Pages = append(b.Pages, Page{Start: b.lines[i].Start, Lines: b.lines[i:end:end]})
 	}
-	maxWidth := fixed.I(ScreenW - TextLeft - TextRight)
-	firstIndent := settings.FontSize * 2
-
-	var allLines []Line
-	for _, p := range paras {
-		allLines = append(allLines, wrapParagraph(p, face, firstIndent, maxWidth, p.Heading)...)
-	}
-	if len(allLines) == 0 {
-		return nil, fmt.Errorf("书里没有可读内容")
-	}
-
-	textH := ScreenH - TextTop - TextBottom
-	linesPerPage := textH / lineHeight
-	if linesPerPage < 1 {
-		linesPerPage = 1
-	}
-	var pages []Page
-	for i := 0; i < len(allLines); i += linesPerPage {
-		end := i + linesPerPage
-		if end > len(allLines) {
-			end = len(allLines)
-		}
-		lines := allLines[i:end]
-		pages = append(pages, Page{Start: lines[0].Start, Lines: lines})
-	}
-	return &Book{
-		ID:         id,
-		Title:      title,
-		Author:     author,
-		Chars:      chars,
-		Pages:      pages,
-		LineHeight: lineHeight,
-		Ascent:     face.Ascent,
-		Lines:      len(allLines),
-	}, nil
+	return &b
 }
 
 // PageForRune returns the page containing the given rune offset.

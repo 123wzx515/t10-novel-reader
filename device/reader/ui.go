@@ -493,8 +493,12 @@ func renderMenu(a *App, img *image.RGBA) {
 		sub = "作者 " + a.Book.Author + "  ·  " + sub
 	}
 	if f13 != nil {
+		ink := colMuted
+		if a.Notice != "" {
+			sub, ink = a.Notice, colDanger
+		}
 		sub = f13.Truncate(sub, fixed.I(800), "…")
-		drawTextLeft(img, f13, 44, 79, sub, colMuted)
+		drawTextLeft(img, f13, 44, 79, sub, ink)
 	}
 
 	for _, b := range menuButtons() {
