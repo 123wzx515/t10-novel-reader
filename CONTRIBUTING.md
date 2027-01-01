@@ -134,7 +134,7 @@ python scripts\build_release.py
 
 1. 更新 `README.md` 中的“当前版本”，如有需要更新 `pc/core.py` 的 `READER_VERSION`（设备端 `device/cmd/reader/main.go` 的 `version` 要与其一致）。
 2. 运行测试和 `python scripts/build_release.py`，在 T10 上做一次关键路径回归（推送/打开、翻页、退出、独立入口）。
-3. 提交并推送到 `main`，打标签 `vX.Y.Z`，在 GitHub Release 上传 `release/t10-novel-reader_vX.Y.Z.zip`，写清更新内容、校验值和风险提示。
+3. 提交并推送到 `main`，再推送标签 `vX.Y.Z`。在 GitHub Actions 的 **Build release ZIP** 运行页面下载 `t10-novel-reader-release` artifact，解压后把内部的 `t10-novel-reader_vX.Y.Z.zip` 上传到该标签的 GitHub Release，写清更新内容、校验值和风险提示。也可以在 Actions 页面手动运行工作流，验证生成的 ZIP。
 4. 如涉及独立入口或 `daemond` 包装脚本：确认取消勾选能恢复原版 `daemond`，且 `boot_hook.sh` 仍是 LF 换行。
 5. 在 Issue/PR 里感谢贡献者；较大的贡献可以在 Release Notes 中点名。
 

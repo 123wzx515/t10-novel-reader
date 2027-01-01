@@ -1,0 +1,31 @@
+name: Build release ZIP
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: device/go.mod
+          cache-dependency-path: device/go.sum
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build release ZIP
+        run: python scripts/build_release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t10-novel-reader-release
+          path: release/t10-novel-reader_v*.zip
+          if-no-files-found: error
