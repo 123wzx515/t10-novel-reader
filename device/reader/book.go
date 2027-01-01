@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/image/math/fixed"
 )
@@ -246,8 +247,11 @@ func LoadLibrary(dir string) []LibraryEntry {
 		}
 		title := id
 		if raw, err := os.ReadFile(bookPath(dir, id)); err == nil {
-			title = guessTitle(string(raw), id)
-			chars := len([]rune(string(raw)))
+			chars := scanParagraphs(string(raw), func(start int, text string) {
+				if start == 0 && utf8.RuneCountInString(text) <= 40 {
+					title = text
+				}
+			})
 			extra = append(extra, LibraryEntry{ID: id, Title: title, Author: "", Chars: chars, Bytes: int(info.Size())})
 		}
 		seen[id] = true
@@ -255,22 +259,6 @@ func LoadLibrary(dir string) []LibraryEntry {
 	sort.Slice(extra, func(i, j int) bool { return extra[i].Title < extra[j].Title })
 	out = append(out, extra...)
 	return out
-}
-
-func guessTitle(raw, fallback string) string {
-	lines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
-	for _, ln := range lines {
-		t := strings.TrimSpace(ln)
-		if t == "" {
-			continue
-		}
-		r := []rune(t)
-		if len(r) <= 40 {
-			return t
-		}
-		break
-	}
-	return fallback
 }
 
 // ReadProgress returns the saved rune offset for a book.
@@ -367,29 +355,40 @@ func wrapParagraph(lines []Line, p Paragraph, face *FaceInfo, firstIndent int, m
 	return lines
 }
 
-// BuildBook parses raw UTF-8 text and paginates it for the given face/settings.
-func BuildBook(id, title, author string, raw []byte, face *FaceInfo, settings Settings) (*Book, error) {
-	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
+// scanParagraphs uses the same rune offsets for manual TXT entries on the
+// shelf and for page starts. Only one separator between paragraphs counts.
+func scanParagraphs(text string, visit func(start int, text string)) int {
+	text = strings.ReplaceAll(text, "\r\n", "\n")
 	text = strings.ReplaceAll(text, "\r", "\n")
 	text = strings.TrimPrefix(text, "\ufeff")
-
-	b := Book{ID: id, Title: title, Author: author}
+	chars := 0
 	for text != "" {
 		var line string
 		line, text, _ = strings.Cut(text, "\n")
-		t := strings.TrimSpace(line)
-		if t == "" {
+		line = strings.TrimSpace(line)
+		if line == "" {
 			continue
 		}
-		r := []rune(t)
-		heading := len(r) <= 32 && chapterRe.MatchString(t)
-		b.paragraphs = append(b.paragraphs, Paragraph{Start: b.Chars, Runes: r, Heading: heading})
-		b.Chars += len(r) + 1
+		if chars > 0 {
+			chars++
+		}
+		visit(chars, line)
+		chars += utf8.RuneCountInString(line)
 	}
+	return chars
+}
+
+// BuildBook parses raw UTF-8 text and paginates it for the given face/settings.
+func BuildBook(id, title, author string, raw []byte, face *FaceInfo, settings Settings) (*Book, error) {
+	b := Book{ID: id, Title: title, Author: author}
+	b.Chars = scanParagraphs(string(raw), func(start int, text string) {
+		r := []rune(text)
+		heading := len(r) <= 32 && chapterRe.MatchString(text)
+		b.paragraphs = append(b.paragraphs, Paragraph{Start: start, Runes: r, Heading: heading})
+	})
 	if len(b.paragraphs) == 0 {
 		return nil, fmt.Errorf("书里没有可读内容")
 	}
-	b.Chars-- // No separator after the last paragraph.
 	return b.relayout(face, settings), nil
 }
 
