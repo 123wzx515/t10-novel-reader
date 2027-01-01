@@ -1,6 +1,7 @@
 package reader
 
 import (
+	"bytes"
 	"os"
 	"reflect"
 	"strings"
@@ -80,13 +81,45 @@ func TestRelayoutReloadsChangedBook(t *testing.T) {
 	if got := string(app.Book.Pages[0].Lines[1].Runes); got != "更新后的内容" {
 		t.Fatalf("after replacement got %q, want 更新后的内容", got)
 	}
+}
 
-	book := app.Book
+func TestFailedRelayoutKeepsSettingsAndPosition(t *testing.T) {
+	raw := []byte(strings.Repeat("过桥后向左转。\n", 120))
+	app := openRelayoutBook(t, raw)
+	app.SetPage(10)
+	before, book, page, anchor := app.Settings, app.Book, app.Page, app.anchor
+	path := bookPath(app.Dir, book.ID)
+	if err := SaveSettings(app.Dir, before); err != nil {
+		t.Fatal(err)
+	}
+	app.OpenMenu()
+	menu := app.Render()
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
-	app.ChangeGap(-1)
-	if app.Notice == "" || app.Book != book {
-		t.Fatal("missing source should report a failure and keep the previous book")
+	app.ChangeFont(1)
+	if app.Notice == "" || bytes.Equal(menu.Pix, app.Render().Pix) {
+		t.Error("missing source should show a failure in the menu")
+	}
+	if app.Settings != before || LoadSettings(app.Dir) != before {
+		t.Error("failed font change updated settings")
+	}
+	if err := os.WriteFile(path, nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	app.ChangeGap(1)
+	if app.Settings != before || LoadSettings(app.Dir) != before {
+		t.Error("empty replacement updated settings")
+	}
+	if app.Book != book || app.Page != page || app.anchor != anchor || ReadProgress(app.Dir, book.ID) != anchor {
+		t.Fatal("failed relayout changed the book or reading position")
+	}
+	if err := os.WriteFile(path, raw, 0644); err != nil {
+		t.Fatal(err)
+	}
+	app.ChangeFont(1)
+	if app.Notice != "" || app.Settings.FontSize != before.FontSize+1 || app.Settings.LineGap != before.LineGap ||
+		LoadSettings(app.Dir) != app.Settings || app.Page != app.Book.PageForRune(anchor) || app.anchor != anchor {
+		t.Fatal("retry did not apply exactly one font step at the original position")
 	}
 }
