@@ -71,8 +71,8 @@
 1. 更新 `README.md` 的“当前版本”，必要时更新 `pc/core.py` 的 `READER_VERSION` 和 `device/cmd/reader/main.go` 的 `version`（两者一致）。
 2. 本地测试：`go test ./reader`、`go vet ./reader`、`python -m py_compile ...`。
 3. 在 T10 上回归关键路径：推送/打开、翻页、菜单、书架继续阅读/退出、独立入口（如果改了相关代码）。
-4. `python scripts/build_release.py`，检查生成的 zip 和文件列表，确认没有个人数据/构建产物。
-5. 推送 `main`，打 tag `vX.Y.Z`，在 Release 上传 `t10-novel-reader_vX.Y.Z.zip`，写更新内容、校验值和风险提示。
+4. （可选）本地 `python scripts/build_release.py` 预检查生成的 zip 和文件列表；不要提交构建产物。
+5. 推送 `main`，打 tag `vX.Y.Z`（与 `README.md` 的版本一致）；等 **Build release ZIP** 工作流跑完，从该次运行的 artifact 下载 `t10-novel-reader-release`，解压后把里面的 `t10-novel-reader_vX.Y.Z.zip` 上传到该 tag 的 GitHub Release，写更新内容、校验值和风险提示。也可以在 Actions 页手动运行工作流预验证。
 6. 有空再更新 `docs/compatibility.md` 的测试记录。
 
 ## 如果很久都没时间
